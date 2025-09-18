@@ -65,37 +65,41 @@ class UserCancel(Exception):
     pass
 
 
-def find_in_string(regex_pattern, string_to_search, prompt, date_target=False, allow_none=False):
+def find_in_string(regex_patterns, string_to_search, prompt, date_target=False, allow_none=False):
     """Finds single match in string_to_search or presents prompt to user.
+    Can provide multiple regex patterns to check. Otherwise provide list of length one.
     If allow_none set to True, prompt only given upon multiple matches.
     date_target=True adds date validation.
     """
     found = None # Initialize variable for loop
     prompted = False
     while not found:
-        matches = re.findall(regex_pattern, string_to_search, flags=re.IGNORECASE)
-        if len(matches) == 1 and date_target:
-            # If looking for a date, check for valid date value (regex doesn't fully validate)
-            # print("\t\tmatches[0]: " + matches[0]) # DEBUG
-            for date_format in DATE_FORMATS:
-                try:
-                    time.strptime(matches[0], date_format)
-                except ValueError:
-                    continue
-                else:
-                    # Valid date
-                    return matches[0], prompted
-        elif len(matches) == 1:
-            return matches[0], prompted
-            # loop exits
-        elif len(matches) == 0 and allow_none:
+        for regex_pattern in regex_patterns:
+            matches = re.findall(regex_pattern, string_to_search, flags=re.IGNORECASE)
+            if len(matches) == 1 and date_target:
+                # If looking for a date, check for valid date value (regex doesn't fully validate)
+                # print("\t\tmatches[0]: " + matches[0]) # DEBUG
+                for date_format in DATE_FORMATS:
+                    try:
+                        time.strptime(matches[0], date_format)
+                    except ValueError:
+                        continue
+                    else:
+                        # Valid date
+                        return matches[0], prompted
+            elif len(matches) == 1:
+                return matches[0], prompted
+                # loop exits
+
+        if len(matches) == 0 and allow_none:
             # print("\t\t%s: no matches; returning None" % string_to_search) # DEBUG
             return None, prompted
 
-        # No matches, multiple matches, or invalid date found:
-        prompted = True
-        print(Fore.GREEN + Style.BRIGHT + prompt)
-        string_to_search = input(">" + Style.RESET_ALL)
+        else:
+            # No matches, multiple matches, or invalid date found:
+            prompted = True
+            print(Fore.GREEN + Style.BRIGHT + prompt)
+            string_to_search = input(">" + Style.RESET_ALL)
 
 
 def datestamp_remote(remote=DIR_REMOTE_SRC):
@@ -124,7 +128,7 @@ def datestamp_remote(remote=DIR_REMOTE_SRC):
                     prompt_str = "Can't parse S/N from import filename \"%s\".\n" \
                                                     "Type S/N manually: " % file_name
                     # print("\n\tS/N:") # DEBUG
-                    serial_num, _ = find_in_string(SN_REGEX, item_name, prompt_str)
+                    serial_num, _ = find_in_string([SN_REGEX], item_name, prompt_str)
                     # Now look for date in remaining string. Will add later if not present.
                     # print("\tReceived %s as S/N back from find_in_string()" % serial_num) # DEBUG
                     remaining_str = item_name.split(serial_num)
@@ -134,7 +138,7 @@ def datestamp_remote(remote=DIR_REMOTE_SRC):
                                                             "filename \"%s\".\n" \
                                 "Type manually (YYYYMMDD format): " % file_name
                         # print("\tDate:") # DEBUG
-                        date_match, _ = find_in_string(DATE_REGEX_1, substring,
+                        date_match, _ = find_in_string([DATE_REGEX_1], substring,
                                     prompt_str, date_target=True, allow_none=True)
                         # print("\tReceived %s as date back from find_in_string()" % date_match) # DEBUG
 
@@ -417,7 +421,7 @@ def check_cpf_vehicle_sn(cpf_param_path):
     vehicle_sn_stored = fixcpf.parse_cpf_vehicle_sn(cpf_param_path)
     prompt_str = "Can\'t parse S/N from cpf_param_filename \"%s\".\n" \
                                                 "Type S/N manually: " % cpf_param_filename
-    vehicle_sn_from_filename, _ = find_in_string(SN_REGEX, cpf_param_filename, prompt_str)
+    vehicle_sn_from_filename, _ = find_in_string([SN_REGEX], cpf_param_filename, prompt_str)
     # print("%s\tfrom filename." % vehicle_sn_from_filename) # DEBUG
     # print("%s\tstored in CPF." % vehicle_sn_stored) # DEBUG
 
@@ -720,7 +724,7 @@ class CloneDataFile(object):
 
         prompt_str = "Can\'t parse S/N from cdf_filename \"%s\".\n" \
                                                     "Type S/N manually: " % self.cdf_filename
-        vehicle_sn_from_filename, stole_focus = find_in_string(SN_REGEX, self.cdf_filename, prompt_str)
+        vehicle_sn_from_filename, stole_focus = find_in_string([SN_REGEX], self.cdf_filename, prompt_str)
         if stole_focus:
             self.ParentDB.get_GUI_Driver().lose_focus()
 
@@ -773,7 +777,7 @@ class CloneDataFile(object):
 
         # Validate that S/N value conforms to expected format.
         prompt_str = ("Found multiple possible S/N values stored in CDF: '%s'. Press Enter to continue." % vehicle_sn_param)
-        valid_sn, stole_focus = find_in_string(SN_REGEX, vehicle_sn_param, prompt_str, allow_none=True)
+        valid_sn, stole_focus = find_in_string([SN_REGEX], vehicle_sn_param, prompt_str, allow_none=True)
         if stole_focus:
             self.ParentDB.get_GUI_Driver().lose_focus()
 
@@ -852,7 +856,7 @@ class CloneDataFile(object):
         prompt_str = ("Found multiple possible ctrl SW P/Ns stored in CDF '%s': '%s'.\n"
                                                         "Press Enter to continue."
                         % (self.export_filename, vehicle_ctrl_sw_param))
-        valid_sw_pn, stole_focus = find_in_string(CDF_SW_PN_REGEX, vehicle_ctrl_sw_param, prompt_str, allow_none=True)
+        valid_sw_pn, stole_focus = find_in_string([CDF_SW_PN_REGEX], vehicle_ctrl_sw_param, prompt_str, allow_none=True)
         if stole_focus:
             ParentDB.get_GUI_Driver().lose_focus()
 
@@ -891,7 +895,7 @@ class CloneDataFile(object):
                                                             "Press Enter to continue."
                                 % (self.export_filename, sheet_name))
             # Find worksheet w/ P/N in the name
-            sw_pn, stole_focus = find_in_string(SW_PN_REGEX, sheet_name, prompt_str, allow_none=True)
+            sw_pn, stole_focus = find_in_string([SW_PN_REGEX], sheet_name, prompt_str, allow_none=True)
             if stole_focus:
                 self.ParentDB.get_GUI_Driver().lose_focus()
 
