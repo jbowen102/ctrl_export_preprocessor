@@ -1,3 +1,17 @@
+Local package setup (recommended)
+--------------------------------
+
+From your active Python environment, run:
+
+	pip install -e /path/to/.../ctrl_export_preprocessor
+
+This installs the scripts in editable mode so imports work from other repos
+without adding sys.path hacks to each file.
+
+Import using the package namespace to avoid name collisions:
+
+	from ctrl_export_preprocessor.cpf_export import find_in_string
+
 
 Applies to fix_cpf_export_format.py:
 Create .exe from the .py file using PyInstaller in cmd.exe.

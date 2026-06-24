@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ctrl_export_preprocessor"
+version = "0.0.0"
+description = "Tools to automate motor-controller export preprocessing"
+readme = "README.txt"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["ctrl_export_preprocessor"]
+
+[tool.setuptools.package-dir]
+ctrl_export_preprocessor = "."
