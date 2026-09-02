@@ -47,8 +47,8 @@ DATE_FORMAT_2 = "%Y-%m-%d"
 DATE_FORMAT_3 = "%m%d%Y"
 DATE_FORMATS = [DATE_FORMAT_1, DATE_FORMAT_2, DATE_FORMAT_3]
 
-SN_REGEX = r"(3\d{6}|5\d{6}|8\d{6})"
-# Any "3" or "5" or "8" followed by six more digits
+SN_REGEX = r"^(?:3|5|6|8)\d{6}$"
+# Any "3", "5", "6", or "8" followed by six more digits
 CDF_SW_PN_REGEX = r"\d{6}\.\d{2}|\d{8}\.\d{2}"
 SW_PN_REGEX = r"\d{6}G\d{2}|\d{8}G\d{2}"
 
@@ -621,7 +621,7 @@ class GUI_Driver(object):
 
 class CloneDataFile(object):
     def __init__(self, source_filepath, CDF_DB):
-        assert os.path.exists(source_filepath), "Tried to create CDF object w/ invalid filepath: %s" % import_filepath
+        assert os.path.exists(source_filepath), "Tried to create CDF object w/ invalid filepath: %s" % source_filepath
         self.import_filepath = source_filepath
         self.cdf_filename = os.path.basename(source_filepath)
         self.export_filename = os.path.splitext(self.cdf_filename)[0] + CDF_EXPORT_SUFFIX # Usually doesn't exist yet.
